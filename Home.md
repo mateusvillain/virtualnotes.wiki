@@ -1,1 +1,7 @@
-Welcome to the digitalnotes wiki!
+# digitalnotes
+
+Whiteboard de anotações em post-its, sem cadastro. O board vive na própria URL.
+
+## PRDs
+
+- [Whiteboard de Post-its](Whiteboard-de-Post-its) — primeira versão do produto
