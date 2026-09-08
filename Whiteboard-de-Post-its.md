@@ -4,7 +4,8 @@
 
 Oferecer um whiteboard de anotações em post-its que funciona no primeiro clique, sem
 cadastro e sem onboarding: a pessoa abre a URL, dá um duplo clique e já está escrevendo.
-O board inteiro vive na própria URL, então compartilhar ou salvar é copiar um link.
+O board de trabalho vive localmente no navegador, e compartilhar é uma ação explícita que
+gera um link público independente.
 
 ## Problema
 
@@ -16,21 +17,32 @@ para si mesmo, onde se perde o arranjo espacial — que é justamente o valor do
 
 ## Solução
 
-Uma SPA de página única onde o canvas é o produto. Todo o estado do board (post-its,
-posição, tamanho, cor, texto, ordem) é serializado e comprimido no fragmento da URL, e
-espelhado em `localStorage` como autosave da sessão. Sem backend, sem banco, sem conta:
-a URL *é* o documento.
+Uma SPA de página única onde o canvas é o produto. Enquanto o usuário trabalha, todo o
+estado do board (post-its, posição, tamanho, cor, texto, ordem) é salvo automaticamente
+em `IndexedDB`, sem exigir nenhuma ação — isso é apenas a cópia local em edição.
 
-Alternativas descartadas: backend com IDs curtos (adiciona storage, retenção e privacidade
-para um ganho que só aparece em boards grandes, fora do caso de uso alvo); estado só em
-`localStorage` (quebra o requisito de link compartilhável).
+Quando o usuário aciona "Compartilhar", o board atual é enviado a um backend mínimo
+(Vercel Functions + Turso), que gera um identificador aleatório e retorna uma URL pública
+(`/board/:id`). Qualquer pessoa com essa URL abre exatamente aquele documento — sem
+autenticação, sem restrição de acesso, como um arquivo compartilhado.
+
+Não existe colaboração em tempo real nem edição sincronizada: quem abre um link
+compartilhado recebe uma cópia independente. Editar essa cópia não altera o documento
+original; compartilhar a cópia editada gera um novo board, com novo identificador e nova
+URL. Não existe conceito de usuário, conta, permissões ou dono do documento.
+
+Alternativas descartadas: serializar e comprimir o board inteiro no fragmento da URL
+(esbarra no limite prático de ~2000 caracteres dos navegadores, o que não sustenta boards
+grandes e falha silenciosamente ao ser compartilhado); manter o estado só em `localStorage`
+(quebra o requisito de link compartilhável, já que nada sai da máquina do usuário).
 
 ## Usuários
 
 - **Pensador solo** — quer descarregar ideias rápido, espacialmente, sem fricção. Ganha
-  um canvas instantâneo e um link para retomar depois em qualquer máquina.
+  um canvas instantâneo que nunca perde conteúdo enquanto trabalha nele.
 - **Quem compartilha um rascunho** — quer mandar um agrupamento de ideias para alguém sem
-  pedir que a pessoa crie conta. Ganha um link que abre o board exatamente como estava.
+  pedir que a pessoa crie conta. Ganha um link que abre o board exatamente como estava no
+  momento do compartilhamento.
 - **Quem quer levar o conteúdo embora** — precisa que as anotações não fiquem presas na
   ferramenta. Ganha exportação em Markdown.
 
@@ -45,17 +57,23 @@ para um ganho que só aparece em boards grandes, fora do caso de uso alvo); esta
 5. Repete a criação para outras anotações; usa scroll/atalhos/controles para dar zoom e
    arrasta o fundo para navegar pelo board.
 6. Seleciona um ou mais post-its e pressiona `Delete` para removê-los.
-7. A URL é atualizada a cada mudança (com debounce); o usuário copia a URL da barra de
-   endereços e a guarda ou envia para outra pessoa.
-8. Ao abrir essa URL depois, o board é reconstruído idêntico ao momento em que o link foi
-   copiado.
-9. A qualquer momento, o usuário aciona "Exportar Markdown" e baixa um `.md` com todas as
-   anotações.
+7. Enquanto trabalha, o board é salvo automaticamente em `IndexedDB`, sem exigir ação.
+8. Quando quer compartilhar, aciona "Compartilhar"; a aplicação envia o board atual ao
+   backend, que retorna um link público (`/board/:id`), e o usuário copia ou envia esse
+   link.
+9. Quem abre esse link recebe uma cópia independente do board, idêntica ao momento do
+   compartilhamento; editar essa cópia não altera o documento original, e compartilhá-la
+   de novo gera um novo link.
+10. A qualquer momento, o usuário aciona "Exportar Markdown" e baixa um `.md` com todas as
+    anotações.
 
 Fluxos alternativos relevantes:
-- Abrir a raiz sem estado na URL restaura o último board do `localStorage`, se existir.
-- Board grande demais para caber com segurança na URL: o usuário é avisado de forma
-  explícita, com o autosave local continuando a funcionar normalmente.
+- Abrir a raiz sem ter compartilhado nada restaura o último board de trabalho salvo em
+  `IndexedDB`, se existir.
+- Abrir um link de board inexistente, removido ou com identificador malformado exibe uma
+  página amigável de "não encontrado" (nunca um erro técnico), com as ações "criar um novo
+  whiteboard" e "voltar para a página inicial". O conteúdo local em `IndexedDB` não é
+  carregado automaticamente nessa página.
 
 ## Critérios de aceite
 
@@ -70,40 +88,47 @@ Fluxos alternativos relevantes:
 - [ ] É possível selecionar múltiplos post-its (shift-clique e retângulo de seleção).
 - [ ] A tecla `Delete` remove o(s) post-it(s) selecionado(s).
 - [ ] O canvas suporta pan (arrastar o fundo) e zoom in/out, com limites definidos.
-- [ ] A URL é atualizada conforme post-its são criados, editados, movidos ou removidos.
-- [ ] Abrir uma URL gerada pela aplicação reconstrói o board de forma idêntica (round-trip
-      encode→decode sem perda, coberto por teste automatizado).
-- [ ] Recarregar a página sem estado na URL restaura o último board salvo localmente.
+- [ ] O board de trabalho é salvo automaticamente em `IndexedDB` a cada alteração.
+- [ ] Recarregar a página sem ter compartilhado restaura o último board salvo localmente.
+- [ ] Acionar "Compartilhar" envia o board ao backend e retorna uma URL pública
+      (`/board/:id`) que reconstrói o board de forma idêntica para qualquer pessoa que a
+      abrir.
+- [ ] Editar uma cópia aberta via link compartilhado nunca altera o board original;
+      compartilhar essa cópia gera um novo board com novo identificador.
+- [ ] Um link de board inexistente, removido ou malformado resulta em página amigável de
+      "não encontrado" — nunca um erro técnico — com as ações "criar novo whiteboard" e
+      "voltar para a página inicial", e o backend responde `404` de forma idêntica para
+      todos esses casos.
 - [ ] Existe uma ação que exporta todos os post-its em um arquivo Markdown.
 - [ ] A interface é light mode, moderna, e responde adequadamente em telas de desktop.
-- [ ] Quando o board excede o tamanho seguro de URL, o usuário é avisado explicitamente.
 
 ## Fora do escopo
 
 - Dark mode.
-- Colaboração em tempo real / edição simultânea por múltiplos usuários.
+- Colaboração em tempo real / edição sincronizada de um mesmo board compartilhado.
 - Imagens, anexos ou qualquer mídia dentro dos post-its.
 - Conexões, setas ou linhas entre post-its.
-- Contas de usuário, autenticação e boards persistidos em servidor.
+- Contas de usuário, autenticação e permissões.
 - Formatação rica (negrito, itálico, listas) dentro do post-it.
-- Múltiplos boards gerenciados dentro da mesma sessão.
+- Múltiplos boards nomeados gerenciados dentro da mesma sessão.
+- Exclusão ou expiração de boards já compartilhados.
 - Suporte a toque/mobile como caso de uso primário.
 
 ## Dependências
 
-- Nenhuma dependência de outro time ou serviço externo: a aplicação não tem backend.
-- Hospedagem na Vercel (projeto ainda não criado).
-- Limite prático de tamanho de URL imposto pelos navegadores (~2000 caracteres como alvo
-  conservador) — é a restrição técnica que define o teto de post-its por link e precisa
-  ser respeitada pela estratégia de serialização.
+- Hospedagem na Vercel (Vercel Functions para o backend da API).
+- Turso (SQLite gerenciado, plano gratuito) como armazenamento permanente dos boards
+  compartilhados — tabela única `boards` (`id`, `content` JSON, `created_at`).
+- O backend deve permanecer o mais simples possível: sem serviços pagos, sem Object
+  Storage nesta primeira versão, sem autenticação.
 
 ## Métricas de sucesso
 
 - Tempo entre abrir a aplicação e ter o primeiro post-it com texto: abaixo de 10 segundos
   para um usuário novo, medido em teste de uso informal com 3 pessoas.
-- Round-trip de serialização sem perda em 100% dos casos de teste automatizado.
-- Um board típico de 15 post-its curtos cabe em uma URL abaixo do limite de 2000
-  caracteres.
+- Round-trip de compartilhamento (compartilhar → abrir o link em outra sessão) sem perda
+  em 100% dos casos de teste automatizado.
+- Abrir um link inválido nunca expõe erro técnico nem detalhes internos da aplicação.
 - Lighthouse Performance e Accessibility acima de 90 na página principal.
 
 ---
