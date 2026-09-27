@@ -92,5 +92,8 @@ Nenhuma externa. Constrói sobre o que o milestone "Rabisco e movimento no quadr
 
 ## Plano de execução
 
-- **Milestone:** a preencher após a publicação
-- **Epics:** a preencher após a publicação
+- **Milestone:** [Caneta tinteiro e Marca-texto](https://github.com/mateusvillain/virtualnotes/milestone/4)
+- **Epics:**
+  - #107 Traço com tipo de ferramenta
+  - #108 Caneta tinteiro
+  - #109 Marca-texto
