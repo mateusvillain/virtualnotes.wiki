@@ -66,5 +66,8 @@ Quem usa o quadro no desktop (mouse/teclado) e no toque. No toque, o grupo de zo
 
 ## Plano de execução
 
-- **Milestone:** a preencher
-- **Epics:** a preencher
+- **Milestone:** [Nova Toolbar](https://github.com/mateusvillain/virtualnotes/milestone/5)
+- **Epics:**
+  - #128 Toolbar de ferramentas ilustradas
+  - #129 Controles nos cantos
+  - #130 Dropdown de zoom
