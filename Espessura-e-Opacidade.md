@@ -77,5 +77,8 @@ Nenhuma externa. O `Dropdown` da #135 é outro componente (`role="menu"`) e não
 
 ## Plano de execução
 
-- **Milestone:** a preencher
-- **Epics:** a preencher
+- **Milestone:** [Espessura e opacidade do traço](https://github.com/mateusvillain/virtualnotes/milestone/6)
+- **Epics:**
+  - #150 Traço com espessura e opacidade
+  - #151 Controles de cor na toolbar
+  - #152 Painel de espessura e opacidade
